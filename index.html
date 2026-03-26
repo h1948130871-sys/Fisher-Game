@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>渔人的渔夫 - 信仰之旅</title>
+    <style>
+        body {
+            margin: 0; padding: 0; 
+            font-family: "Georgia", "Times New Roman", serif;
+            background: linear-gradient(to bottom, #001f3f 0%, #005c97 100%);
+            color: #FFFDE7; text-align: center;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            min-height: 100vh;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 40px 20px; border-radius: 20px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.5);
+            border: 2px solid #FBC02D;
+            width: 85%; max-width: 400px;
+        }
+        h1 {
+            color: #FFEB3B; font-size: 32px; margin-bottom: 10px;
+            text-shadow: 0 0 15px rgba(255, 235, 59, 0.5); letter-spacing: 2px;
+        }
+        p.subtitle {
+            font-size: 16px; color: #90CAF9; font-style: italic; margin-bottom: 40px;
+            line-height: 1.5;
+        }
+        .level-card {
+            background: rgba(255, 255, 255, 0.95);
+            color: #1D3C78; padding: 20px; border-radius: 12px;
+            margin-bottom: 20px; cursor: pointer; text-decoration: none;
+            display: block; transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            border-left: 8px solid #1D3C78;
+        }
+        .level-card:hover {
+            transform: translateY(-5px); box-shadow: 0 10px 20px rgba(255,235,59,0.3);
+        }
+        .level-title { font-size: 20px; font-weight: bold; margin-bottom: 5px; }
+        .level-desc { font-size: 14px; color: #555; }
+        
+        .footer { margin-top: 30px; font-size: 12px; color: #78909C; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>✝ 渔人的渔夫 ✝</h1>
+        <p class="subtitle">“来，跟从我！我要使你们成为渔人的渔夫。”<br>(玛 4:19)</p>
+
+        <!-- 点击卡片，自动跳转到对应的 HTML 文件 -->
+        <a href="level1.html" class="level-card" style="border-left-color: #2196F3;">
+            <div class="level-title">第一关：加里肋亚海</div>
+            <div class="level-desc">分辨美德与罪恶，收集天上的恩宠。</div>
+        </a>
+
+        <a href="level2.html" class="level-card" style="border-left-color: #009688;">
+            <div class="level-title">第二关：划向深处</div>
+            <div class="level-desc">躲避世俗的狂风巨浪，驶向真理之光。</div>
+        </a>
+
+        <a href="level3.html" class="level-card" style="border-left-color: #F57F17;">
+            <div class="level-title">第三关：渔人的渔夫</div>
+            <div class="level-desc">撒下圣言的网，感化黑暗中迷失的灵魂。</div>
+        </a>
+    </div>
+
+    <div class="footer">主日学互动教材 · 愈显主荣</div>
+
+</body>
+</html>

@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第三关：渔人的渔夫</title>
+    <style>
+        body {
+            margin: 0; padding: 0; overflow: hidden;
+            font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+            background: linear-gradient(to bottom, #001f3f 0%, #000000 100%); 
+            user-select: none; cursor: crosshair; 
+        }
+        
+        #ui-bar {
+            position: absolute; top: 20px; left: 20px; z-index: 50;
+            background: rgba(255,255,255,0.9); padding: 15px 25px; border-radius: 12px;
+            font-size: 20px; font-weight: bold; color: #1D3C78; box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            border-left: 6px solid #FBC02D; line-height: 1.6;
+        }
+        .highlight { color: #D32F2F; font-size: 24px; }
+        .score-highlight { color: #F57F17; font-size: 24px; text-shadow: 1px 1px 2px rgba(0,0,0,0.1); }
+        
+        #buff-banner {
+            position: absolute; top: 80px; left: 50%; transform: translateX(-50%);
+            background: linear-gradient(90deg, transparent, #E3F2FD, #E3F2FD, transparent);
+            color: #1565C0; font-size: 24px; font-weight: bold; text-align: center;
+            padding: 10px 0; display: none; text-shadow: 1px 1px 2px #fff; z-index: 40;
+            box-shadow: 0 5px 15px rgba(33, 150, 243, 0.4);
+            border-top: 2px solid #64B5F6; border-bottom: 2px solid #64B5F6; width: 100%;
+        }
+
+        #game-area { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+
+        #boat {
+            position: absolute; bottom: 20px; left: 50%;
+            font-size: 70px; transform: translateX(-50%); z-index: 20;
+            filter: drop-shadow(0 0 20px #FFF9C4); pointer-events: none;
+        }
+
+        .net {
+            position: absolute; width: 120px; height: 120px;
+            background: radial-gradient(circle, rgba(255,235,59,0.5) 0%, rgba(255,255,255,0.2) 50%, transparent 70%);
+            border: 2px dashed #FFF59D; border-radius: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            z-index: 15; pointer-events: none;
+            animation: netExpand 0.6s ease-out forwards;
+        }
+        @keyframes netExpand {
+            0% { transform: translate(-50%, -50%) scale(0.2); opacity: 1; }
+            50% { transform: translate(-50%, -50%) scale(1.2); opacity: 0.8; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+        }
+
+        .entity {
+            position: absolute; display: flex; flex-direction: column; align-items: center;
+            transform: translate(-50%, -50%); transition: filter 0.2s; cursor: pointer;
+        }
+        .entity-emoji { font-size: 55px; line-height: 1; text-shadow: 2px 2px 5px rgba(0,0,0,0.8); }
+        .entity-status {
+            font-size: 14px; font-weight: bold; padding: 3px 8px; border-radius: 8px;
+            margin-top: -10px; white-space: nowrap; box-shadow: 0 2px 5px rgba(0,0,0,0.5); z-index: 5;
+        }
+
+        .soul-status { background: #424242; color: #E0E0E0; border: 1px solid #757575; }
+        .enemy-status { background: #3E2723; color: #D84315; border: 1px solid #BF360C; }
+        .saint-status { background: #E3F2FD; color: #1565C0; border: 1px solid #64B5F6; box-shadow: 0 0 15px #64B5F6; }
+
+        .purify-bar-bg {
+            width: 50px; height: 6px; background: rgba(0,0,0,0.5); border-radius: 3px;
+            margin-bottom: 5px; border: 1px solid #fff; overflow: hidden; display: flex;
+        }
+        .purify-bar-fill { height: 100%; background: #FFEB3B; width: 0%; transition: width 0.2s; }
+        .corrupt-bar-fill { height: 100%; background: #D32F2F; width: 0%; transition: width 0.2s; margin-left: auto; }
+
+        .saved-soul {
+            position: absolute; font-size: 50px; color: #FFF; text-shadow: 0 0 20px #FFEB3B;
+            animation: floatToHeaven 1.5s ease-in forwards; pointer-events: none; z-index: 30;
+        }
+        @keyframes floatToHeaven {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -200px) scale(1.5); }
+        }
+
+        #screen-flash {
+            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(211, 47, 47, 0.4); z-index: 90; display: none; pointer-events: none;
+        }
+        #miss-flash {
+            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(255, 152, 0, 0.3); z-index: 85; display: none; pointer-events: none;
+        }
+
+        #hint {
+            position: absolute; bottom: 120px; left: 50%; transform: translateX(-50%);
+            color: rgba(255,255,255,0.8); font-size: 20px; font-weight: bold;
+            text-shadow: 2px 2px 4px black; z-index: 10; background: rgba(0,0,0,0.5);
+            padding: 10px 25px; border-radius: 20px; pointer-events: none;
+        }
+
+        .floating-text {
+            position: absolute; font-size: 30px; font-weight: bold; z-index: 30;
+            pointer-events: none; animation: floatUp 1.5s forwards; text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-80px) scale(1.5); }
+        }
+
+        .modal-screen {
+            display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: #FDFBF7; width: 85%; max-width: 550px; padding: 40px;
+            border-radius: 15px; text-align: center; box-shadow: 0 15px 50px rgba(0,0,0,0.8);
+            border: 4px solid #1D3C78; z-index: 100;
+        }
+        .modal-title { margin-top:0; color:#1D3C78; font-size: 28px; border-bottom: 2px solid #E3F2FD; padding-bottom: 15px; margin-bottom: 20px;}
+        .rule-list { text-align: left; font-size: 17px; color: #333; line-height: 1.7; margin-bottom: 25px; }
+        .rule-item { margin-bottom: 12px; background: #fff; padding: 10px 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border-left: 4px solid #1D3C78; }
+        .action-btn {
+            background-color: #1D3C78; color: white; border: none; padding: 15px 40px;
+            font-size: 22px; border-radius: 10px; cursor: pointer; font-weight: bold; width: 100%; transition: background 0.3s;
+        }
+        .action-btn:hover { background-color: #152b59; }
+
+        #ending-cutscene {
+            display: none; position: absolute; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0, 10, 30, 0.98); z-index: 200;
+            flex-direction: column; justify-content: center; align-items: center; text-align: center;
+        }
+        .ending-quote {
+            color: #FFFDE7; font-size: 28px; font-family: "Georgia", serif; font-style: italic;
+            max-width: 80%; line-height: 1.8; text-shadow: 0 0 20px rgba(255,255,255,0.6);
+            margin-bottom: 30px; transition: opacity 1.5s ease-in-out; opacity: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui-bar">
+        <div>目标: <span id="target-score">25</span></div>
+        <div>得分: <span id="score" class="score-highlight">0</span></div>
+        <div>时间: <span id="time" class="highlight">60</span>s</div>
+    </div>
+    
+    <div id="buff-banner">💖 圣母圣心，为我等祈！(4s)</div>
+
+    <div id="game-area">
+        <div id="boat">⛵</div>
+        <div id="hint">用鼠标/手指【点击】海面，撒下圣言的渔网！</div>
+        <div id="screen-flash"></div>
+        <div id="miss-flash"></div>
+    </div>
+
+    <!-- 开场说明 -->
+    <div id="start-modal" class="modal-screen" style="display: block;">
+        <h2 class="modal-title">第三关：渔人的渔夫</h2>
+        <div class="rule-list">
+            <p style="font-style: italic; color: #8B7355; text-align: center; margin-top: -10px; margin-bottom: 20px;">
+                “你们要去使万民成为门徒，因父及子及圣神之名给他们授洗。” (玛 28:19)
+            </p>
+            <div class="rule-item">
+                🖱️ <strong>福传撒网 (+1分)</strong>：点击任意位置撒网感化灵魂。进度条填满，灵魂便会得救！
+            </div>
+            <div class="rule-item">
+                🚪 <strong>错失良机 (-1分)</strong>：若灵魂在未被感化的情况下游出屏幕，视为错失机会，扣 1 分！
+            </div>
+            <div class="rule-item">
+                👿 <strong>属灵争战 (三仇)</strong>：【肉身、世俗、魔鬼】会主动攻击灵魂！被撞击的灵魂进度会归零变红（堕落），需撒网两次拉回。
+            </div>
+            <div class="rule-item">
+                🐺 <strong>切勿网住三仇</strong>：若网到“三仇”，网会被撕破，你将被罚 <strong>2秒钟无法撒网</strong> 且扣 1 分！
+            </div>
+            <div class="rule-item">
+                🌹 <strong>圣母的护佑</strong>：点击海面上的【圣母玛利亚】，触发 <strong>4秒</strong> 护佑。<strong>期间全场灵魂无敌发光，网住三仇免受惩罚，且灵魂不会游出屏幕边缘！</strong>
+            </div>
+        </div>
+        <button class="action-btn" onclick="startGame()">开始福传</button>
+    </div>
+
+    <!-- 结算弹窗 -->
+    <div id="game-over-modal" class="modal-screen">
+        <h2 id="go-title" class="modal-title">福传结束</h2>
+        <p style="font-size: 20px; margin: 10px 0;">最终得分: <strong id="final-score" style="color:#F57F17; font-size: 28px;">0</strong></p>
+        <p id="result-text" style="font-size: 18px; color: #555; margin-top: 25px; line-height: 1.5;"></p>
+        
+        <button class="action-btn" id="next-level-btn" style="display:none; background-color:#F57F17;" onclick="showEndingCutscene()">继续使命</button>
+        <button class="action-btn" id="restart-btn" onclick="startGame()">再次出海</button>
+    </div>
+
+    <!-- 终局剧情过场 (大结局) -->
+    <div id="ending-cutscene">
+        <div id="ending-text-1" class="ending-quote">
+            复活的基督并没有离开，<br>
+            祂借着圣神，<br>
+            在教会内并透过教会继续着祂的工程。
+        </div>
+        
+        <button id="pray-btn" class="action-btn" style="width: auto; opacity: 0; display: none; transition: opacity 1s;" onclick="showGloria()">
+            🙏 祈祷
+        </button>
+
+        <div id="ending-text-2" class="ending-quote" style="display: none; color: #FFEB3B;">
+            愿光荣归于父、及子、及圣神；<br>
+            起初如何，今日依然，<br>
+            直到永远。阿们
+        </div>
+        
+        <button id="final-btn" class="action-btn" style="width: auto; opacity: 0; pointer-events: none; transition: opacity 1s;" onclick="window.location.href='index.html'">阿们 (回到主页)</button>
+    </div>
+
+    <script>
+        const gameArea = document.getElementById('game-area');
+        const scoreDisplay = document.getElementById('score');
+        const timeDisplay = document.getElementById('time');
+        const startModal = document.getElementById('start-modal');
+        const gameOverModal = document.getElementById('game-over-modal');
+        const screenFlash = document.getElementById('screen-flash');
+        const missFlash = document.getElementById('miss-flash');
+        const buffBanner = document.getElementById('buff-banner');
+
+        const lostSouls = [
+            { emoji: '😢', word: '绝望', clicksNeeded: 3 }, { emoji: '😠', word: '仇恨', clicksNeeded: 4 },
+            { emoji: '💸', word: '贪财', clicksNeeded: 3 }, { emoji: '🍷', word: '迷醉', clicksNeeded: 2 },
+            { emoji: '👑', word: '骄傲', clicksNeeded: 4 }, { emoji: '😔', word: '孤独', clicksNeeded: 2 },
+            { emoji: '😕', word: '迷茫', clicksNeeded: 3 }, { emoji: '🤬', word: '暴躁', clicksNeeded: 4 },
+            { emoji: '😰', word: '焦虑', clicksNeeded: 3 }, { emoji: '😒', word: '嫉妒', clicksNeeded: 4 },
+            { emoji: '💅', word: '虚荣', clicksNeeded: 3 }, { emoji: '📱', word: '沉迷', clicksNeeded: 3 }
+        ];
+        
+        const enemies = [
+            { emoji: '🥩', word: '肉身' }, { emoji: '💰', word: '世俗' }, { emoji: '👿', word: '魔鬼' }
+        ];
+
+        let score = 0;
+        const targetScore = 25; 
+        let timeLeft = 60;
+        let isGameOver = true;
+        let gameLoopId, timerId;
+        
+        let entities = []; 
+        let canCastNet = true; 
+        let maryBuffTimeLeft = 0; 
+
+        function showFloatingText(text, color, x, y) {
+            const el = document.createElement('div');
+            el.className = 'floating-text';
+            el.innerText = text;
+            el.style.color = color;
+            el.style.left = Math.max(50, Math.min(window.innerWidth - 50, x)) + 'px';
+            el.style.top = Math.max(50, Math.min(window.innerHeight - 50, y)) + 'px';
+            gameArea.appendChild(el);
+            setTimeout(() => el.remove(), 1500);
+        }
+
+        gameArea.addEventListener('mousedown', (e) => castNet(e.clientX, e.clientY));
+        gameArea.addEventListener('touchstart', (e) => {
+            e.preventDefault(); 
+            for(let i=0; i<e.touches.length; i++) {
+                castNet(e.touches[i].clientX, e.touches[i].clientY);
+            }
+        }, {passive: false});
+
+        function castNet(x, y) {
+            if (isGameOver || !canCastNet) return;
+
+            const net = document.createElement('div');
+            net.className = 'net';
+            net.style.left = x + 'px'; net.style.top = y + 'px';
+            gameArea.appendChild(net);
+            setTimeout(() => net.remove(), 600); 
+
+            const netRadius = 60; 
+            for (let i = entities.length - 1; i >= 0; i--) {
+                let s = entities[i];
+                let dx = s.x - x; let dy = s.y - y;
+                let distance = Math.sqrt(dx*dx + dy*dy);
+
+                if (distance < netRadius + 30) { 
+                    
+                    if (s.type === 'enemy') {
+                        // 【护佑机制：无敌状态下网到三仇免除惩罚！】
+                        if (maryBuffTimeLeft === 0) {
+                            punishWolf(); return; 
+                        } else {
+                            // 无敌时网到三仇，仅显示一个小提示，不惩罚
+                            showFloatingText("无效", "#757575", x, y);
+                        }
+                    } 
+                    else if (s.type === 'saint') {
+                        activateMaryBuff(s, i); 
+                    }
+                    else if (s.type === 'soul') {
+                        if (s.corruptDone > 0) {
+                            s.corruptDone--;
+                        } else {
+                            s.clicksDone++;
+                        }
+                        
+                        updateSoulBar(s);
+                        
+                        if (maryBuffTimeLeft > 0) {
+                            s.element.style.filter = "brightness(1.8) drop-shadow(0 0 25px #FFEB3B)";
+                            setTimeout(() => { if(s.element) s.element.style.filter = "drop-shadow(0 0 15px #FFEB3B)"; }, 200);
+                        } else {
+                            s.element.style.filter = "brightness(1.5) drop-shadow(0 0 10px #FFF)";
+                            setTimeout(() => { if(s.element) s.element.style.filter = "none"; }, 200);
+                        }
+
+                        if (s.clicksDone >= s.clicksNeeded) {
+                            saveSoul(s);
+                            entities.splice(i, 1); 
+                        }
+                    }
+                }
+            }
+        }
+
+        function updateSoulBar(s) {
+            const fill = s.element.querySelector('.purify-bar-fill');
+            const corrupt = s.element.querySelector('.corrupt-bar-fill');
+            
+            if (s.corruptDone > 0) {
+                fill.style.width = '0%';
+                let prog = (s.corruptDone / 2) * 100; 
+                corrupt.style.width = prog + '%';
+            } else {
+                corrupt.style.width = '0%';
+                let prog = (s.clicksDone / s.clicksNeeded) * 100;
+                fill.style.width = prog + '%';
+            }
+        }
+
+        function punishWolf() {
+            canCastNet = false;
+            gameArea.style.cursor = 'not-allowed'; 
+            screenFlash.style.display = 'block';
+            
+            score--; 
+            updateScoreUI();
+
+            setTimeout(() => {
+                canCastNet = true;
+                gameArea.style.cursor = 'crosshair';
+                screenFlash.style.display = 'none';
+            }, 2000);
+        }
+
+        function updateScoreUI() {
+            scoreDisplay.innerText = score;
+            if (score < 0) scoreDisplay.style.color = '#D32F2F'; 
+            else if (score >= targetScore) scoreDisplay.style.color = '#2E7D32'; 
+            else scoreDisplay.style.color = '#F57F17'; 
+        }
+
+        function activateMaryBuff(saint, index) {
+            maryBuffTimeLeft = 4;
+            updateBuffUI();
+            
+            saint.element.remove();
+            entities.splice(index, 1);
+            
+            const soulsOnBoard = entities.filter(e => e.type === 'soul');
+            for (let soul of soulsOnBoard) {
+                soul.element.style.filter = "drop-shadow(0 0 15px #FFEB3B)";
+            }
+        }
+
+        function updateBuffUI() {
+            if (maryBuffTimeLeft > 0) {
+                buffBanner.style.display = 'block';
+                buffBanner.innerHTML = `💖 圣母圣心，为我等祈！(${maryBuffTimeLeft}s)`;
+            } else {
+                buffBanner.style.display = 'none';
+                const soulsOnBoard = entities.filter(e => e.type === 'soul');
+                for (let soul of soulsOnBoard) {
+                    soul.element.style.filter = "none";
+                }
+            }
+        }
+
+        function saveSoul(s) {
+            const saved = document.createElement('div');
+            saved.className = 'saved-soul';
+            saved.innerText = '😇';
+            saved.style.left = s.x + 'px'; saved.style.top = s.y + 'px';
+            gameArea.appendChild(saved);
+            setTimeout(() => saved.remove(), 1500);
+
+            s.element.remove();
+            score++; 
+            updateScoreUI();
+        }
+
+        function spawnEntity() {
+            if (isGameOver) return;
+            
+            const el = document.createElement('div');
+            el.className = 'entity';
+            
+            const rand = Math.random();
+            let type, data, wordClass, barHtml;
+
+            if (rand < 0.15) {
+                type = 'enemy';
+                data = enemies[Math.floor(Math.random() * enemies.length)];
+                wordClass = 'enemy-status';
+                barHtml = ''; 
+            } else if (rand > 0.15 && rand < 0.18) {
+                type = 'saint';
+                // 【更换圣母的图标为玫瑰花】
+                data = { emoji: '🌹', word: '圣母玛利亚' };
+                wordClass = 'saint-status';
+                barHtml = '';
+            } else {
+                type = 'soul';
+                data = lostSouls[Math.floor(Math.random() * lostSouls.length)];
+                wordClass = 'soul-status';
+                barHtml = `<div class="purify-bar-bg"><div class="purify-bar-fill"></div><div class="corrupt-bar-fill"></div></div>`;
+            }
+
+            el.innerHTML = `
+                ${barHtml}
+                <div class="entity-emoji">${data.emoji}</div>
+                <div class="entity-status ${wordClass}">${data.word}</div>
+            `;
+            
+            const side = Math.floor(Math.random() * 4); 
+            let startX, startY, speedX, speedY;
+            const speedBase = Math.random() * 1.5 + 0.5;
+
+            if (side === 0) { startX = Math.random() * window.innerWidth; startY = -100; speedX = (Math.random()-0.5)*2; speedY = speedBase; }
+            else if (side === 1) { startX = Math.random() * window.innerWidth; startY = window.innerHeight + 100; speedX = (Math.random()-0.5)*2; speedY = -speedBase; }
+            else if (side === 2) { startX = -100; startY = Math.random() * window.innerHeight; speedX = speedBase; speedY = (Math.random()-0.5)*2; }
+            else { startX = window.innerWidth + 100; startY = Math.random() * window.innerHeight; speedX = -speedBase; speedY = (Math.random()-0.5)*2; }
+            
+            if (type === 'enemy') { speedX *= 1.8; speedY *= 1.8; }
+            else if (type === 'saint') { speedX *= 0.5; speedY *= 0.5; }
+
+            if (type === 'soul' && maryBuffTimeLeft > 0) {
+                el.style.filter = "drop-shadow(0 0 15px #FFEB3B)";
+            }
+
+            el.style.left = startX + 'px'; el.style.top = startY + 'px';
+            gameArea.appendChild(el);
+
+            entities.push({ 
+                element: el, type: type, x: startX, y: startY, speedX: speedX, speedY: speedY, 
+                clicksNeeded: data.clicksNeeded || 0, clicksDone: 0, corruptDone: 0 
+            });
+        }
+
+        function update() {
+            if (isGameOver) return;
+
+            const soulsOnBoard = entities.filter(e => e.type === 'soul');
+
+            for (let i = entities.length - 1; i >= 0; i--) {
+                let s = entities[i];
+                
+                if (s.type === 'enemy' && soulsOnBoard.length > 0) {
+                    let target = soulsOnBoard[0];
+                    let minDist = 9999;
+                    for (let soul of soulsOnBoard) {
+                        let dist = Math.abs(soul.x - s.x) + Math.abs(soul.y - s.y);
+                        if (dist < minDist) { minDist = dist; target = soul; }
+                    }
+                    
+                    if (s.x < target.x) s.speedX += 0.05; else s.speedX -= 0.05;
+                    if (s.y < target.y) s.speedY += 0.05; else s.speedY -= 0.05;
+                    
+                    s.speedX = Math.max(-3, Math.min(3, s.speedX));
+                    s.speedY = Math.max(-3, Math.min(3, s.speedY));
+                }
+
+                s.x += s.speedX;
+                s.y += s.speedY;
+
+                // 【护佑机制：灵魂碰壁反弹！】
+                if (s.type === 'soul' && maryBuffTimeLeft > 0) {
+                    let bounced = false;
+                    if (s.x < 50) { s.x = 50; s.speedX *= -1; bounced = true; }
+                    if (s.x > window.innerWidth - 50) { s.x = window.innerWidth - 50; s.speedX *= -1; bounced = true; }
+                    if (s.y < 50) { s.y = 50; s.speedY *= -1; bounced = true; }
+                    if (s.y > window.innerHeight - 50) { s.y = window.innerHeight - 50; s.speedY *= -1; bounced = true; }
+                    
+                    if (bounced) {
+                        s.element.style.filter = "brightness(2) drop-shadow(0 0 20px #FFEB3B)";
+                        setTimeout(() => { if(s.element && maryBuffTimeLeft > 0) s.element.style.filter = "drop-shadow(0 0 15px #FFEB3B)"; }, 150);
+                    }
+                } 
+                else {
+                    // 没有护佑，游出屏幕就消失
+                    if (s.x < -150 || s.x > window.innerWidth + 150 || s.y < -150 || s.y > window.innerHeight + 150) {
+                        
+                        if (s.type === 'soul') {
+                            score--; 
+                            updateScoreUI();
+                            
+                            showFloatingText("-1", "#F44336", s.x, s.y);
+                            missFlash.style.display = 'block';
+                            setTimeout(() => missFlash.style.display = 'none', 150);
+                        }
+
+                        s.element.remove();
+                        entities.splice(i, 1);
+                        continue;
+                    }
+                }
+
+                s.element.style.left = s.x + 'px';
+                s.element.style.top = s.y + 'px';
+
+                if (s.type === 'enemy') {
+                    for (let soul of soulsOnBoard) {
+                        let dist = Math.abs(soul.x - s.x) + Math.abs(soul.y - s.y);
+                        if (dist < 40) { 
+                            s.element.remove();
+                            entities.splice(i, 1);
+                            
+                            if (maryBuffTimeLeft === 0) {
+                                soul.clicksDone = 0; 
+                                soul.corruptDone = Math.min(2, soul.corruptDone + 2); 
+                                updateSoulBar(soul);
+                                
+                                soul.element.style.filter = "drop-shadow(0 0 15px #D32F2F)";
+                                setTimeout(() => { 
+                                    if(soul.element && maryBuffTimeLeft === 0) soul.element.style.filter = "none"; 
+                                }, 300);
+                            }
+                            break; 
+                        }
+                    }
+                }
+            }
+
+            if (entities.length < 12 && Math.random() < 0.06) spawnEntity();
+            gameLoopId = requestAnimationFrame(update);
+        }
+
+        function updateTime() {
+            if (isGameOver) return;
+            timeLeft--; timeDisplay.innerText = timeLeft;
+            if (maryBuffTimeLeft > 0) {
+                maryBuffTimeLeft--;
+                updateBuffUI(); 
+            }
+            if (timeLeft <= 0) endGame();
+        }
+
+        function endGame() {
+            isGameOver = true;
+            cancelAnimationFrame(gameLoopId); clearInterval(timerId);
+            
+            const title = document.getElementById('go-title');
+            const resultText = document.getElementById('result-text');
+            const nextBtn = document.getElementById('next-level-btn');
+            const restartBtn = document.getElementById('restart-btn');
+            
+            document.getElementById('final-score').innerText = score;
+            
+            if (score >= targetScore) {
+                title.innerText = "福传大丰收！✨";
+                title.style.color = "#F57F17"; 
+                resultText.innerHTML = `你用圣言的光芒照亮了黑暗，拯救了许多的灵魂。天堂上正为你们欢呼！<br><br><span style="color:#1D3C78; font-weight:bold;">“我告诉你们：对于一个罪人悔改，在天主的使者前，也是这样欢乐。” (路 15:10)</span>`;
+                
+                nextBtn.style.display = 'inline-block'; restartBtn.style.display = 'none';
+            } else {
+                title.innerText = "工人少，庄稼多... 🌾";
+                title.style.color = "#5D4037"; 
+                resultText.innerHTML = `时间到了，再接再厉吧。祈求庄稼的主人，多派工人吧。<br><br>“你们要去使万民成为门徒...” (玛 28:19)`;
+                
+                nextBtn.style.display = 'none'; restartBtn.style.display = 'inline-block';
+            }
+            
+            gameOverModal.style.display = 'block';
+        }
+
+        function showEndingCutscene() {
+            gameOverModal.style.display = 'none'; 
+            const endingScene = document.getElementById('ending-cutscene');
+            const text1 = document.getElementById('ending-text-1');
+            const text2 = document.getElementById('ending-text-2');
+            const prayBtn = document.getElementById('pray-btn');
+            const finalBtn = document.getElementById('final-btn');
+
+            endingScene.style.display = 'flex'; 
+
+            setTimeout(() => { text1.style.opacity = 1; }, 500);
+
+            setTimeout(() => {
+                prayBtn.style.display = 'inline-block';
+                setTimeout(() => { prayBtn.style.opacity = 1; }, 50);
+            }, 3500);
+        }
+
+        function showGloria() {
+            const text1 = document.getElementById('ending-text-1');
+            const text2 = document.getElementById('ending-text-2');
+            const prayBtn = document.getElementById('pray-btn');
+            const finalBtn = document.getElementById('final-btn');
+
+            text1.style.opacity = 0;
+            prayBtn.style.opacity = 0;
+            
+            setTimeout(() => {
+                text1.style.display = 'none';
+                prayBtn.style.display = 'none';
+                
+                text2.style.display = 'block';
+                setTimeout(() => { text2.style.opacity = 1; }, 50);
+
+                setTimeout(() => {
+                    finalBtn.style.opacity = 1;
+                    finalBtn.style.pointerEvents = 'auto';
+                }, 3000);
+
+            }, 1000); 
+        }
+
+        function startGame() {
+            entities.forEach(e => e.element.remove());
+            entities = [];
+            
+            score = 0; timeLeft = 60; maryBuffTimeLeft = 0;
+            isGameOver = false; canCastNet = true;
+            
+            updateScoreUI();
+            timeDisplay.innerText = timeLeft;
+            gameArea.style.cursor = 'crosshair';
+            
+            startModal.style.display = 'none';
+            gameOverModal.style.display = 'none';
+            screenFlash.style.display = 'none';
+            missFlash.style.display = 'none';
+            buffBanner.style.display = 'none';
+            document.getElementById('hint').style.display = 'block';
+
+            for(let i=0; i<6; i++) spawnEntity(); 
+
+            timerId = setInterval(updateTime, 1000);
+            update();
+        }
+    </script>
+</body>
+</html>

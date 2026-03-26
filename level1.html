@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第一关：加里肋亚海</title>
+    <style>
+        body {
+            margin: 0; padding: 0; overflow: hidden;
+            font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+            background: linear-gradient(to bottom, #87CEFA 0%, #1E90FF 30%, #000080 100%);
+            user-select: none;
+        }
+        
+        #ui-bar {
+            position: absolute; top: 0; width: 100%; height: 60px;
+            background: rgba(255,255,255,0.95);
+            display: flex; justify-content: space-around; align-items: center;
+            font-size: 20px; font-weight: bold; color: #1D3C78;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2); z-index: 50;
+        }
+        .highlight { color: #D32F2F; font-size: 26px; }
+
+        #level-display {
+            position: absolute; top: 70px; right: 20px;
+            background: #E3F2FD; color: #1D3C78; border: 2px solid #1D3C78;
+            padding: 8px 15px; font-size: 18px; border-radius: 8px;
+            font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.2); z-index: 40;
+        }
+
+        #confess-btn {
+            position: absolute; top: 70px; left: 20px;
+            background: #9E1B1B; color: white; border: 2px solid #FFCDD2;
+            padding: 8px 15px; font-size: 16px; border-radius: 8px;
+            font-weight: bold; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            z-index: 40; display: none;
+            animation: pulse 1s infinite alternate;
+        }
+        @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.05); background: #D32F2F;} }
+
+        #buff-banner {
+            position: absolute; top: 150px; left: 50%; transform: translateX(-50%);
+            background: rgba(255, 235, 59, 0.85);
+            color: #E65100; font-size: 20px; font-weight: bold; text-align: center;
+            padding: 8px 30px; border-radius: 30px; display: none; 
+            text-shadow: 1px 1px 0px #fff; z-index: 10; pointer-events: none;
+            box-shadow: 0 0 20px rgba(255, 235, 59, 0.8);
+            border: 2px solid #FBC02D;
+        }
+
+        #game-area { position: relative; width: 100vw; height: 100vh; }
+        
+        #boat {
+            position: absolute; top: 60px; left: 50%; font-size: 60px; transform: translateX(-50%); z-index: 20;
+            transition: filter 0.3s;
+        }
+
+        #rope-container {
+            position: absolute; top: 100px; left: 50%;
+            width: 4px; height: 50px; background-color: #333;
+            transform-origin: top center; z-index: 15; margin-left: -2px;
+        }
+        #hook {
+            position: absolute; bottom: -25px; left: -18px; font-size: 40px; transform: scaleX(-1);
+        }
+
+        .fish {
+            position: absolute; display: flex; flex-direction: column; align-items: center;
+            transform: translate(-50%, -50%);
+        }
+        .fish-emoji { font-size: 50px; line-height: 1; text-shadow: 2px 2px 5px rgba(0,0,0,0.3); }
+        .fish-word {
+            font-size: 16px; font-weight: bold; padding: 4px 10px; border-radius: 12px; margin-top: -10px; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3); white-space: nowrap;
+        }
+        .good-word { background: #E8F5E9; color: #2E7D32; border: 2px solid #2E7D32; }
+        .bad-word { background: #FFEBEE; color: #C62828; border: 2px solid #C62828; }
+        .holy-word { background: #FFFDE7; color: #F57F17; border: 2px solid #FBC02D; box-shadow: 0 0 15px #FFEB3B; }
+        .scroll-word { background: #EFEBE9; color: #5D4037; border: 2px solid #8D6E63; box-shadow: 0 0 10px #D7CCC8; }
+
+        .modal-screen {
+            display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: #FDFBF7; width: 85%; max-width: 550px; padding: 35px;
+            border-radius: 15px; text-align: center; box-shadow: 0 15px 50px rgba(0,0,0,0.6);
+            border: 4px solid #1D3C78; z-index: 100;
+        }
+        .modal-title { margin-top:0; color:#1D3C78; font-size: 26px; border-bottom: 2px solid #E3F2FD; padding-bottom: 10px;}
+        .rule-item { text-align: left; margin: 15px 0; font-size: 16px; color: #333; line-height: 1.5;}
+        
+        .action-btn {
+            background-color: #1D3C78; color: white; border: none; padding: 12px 30px;
+            font-size: 20px; border-radius: 8px; margin-top: 20px; cursor: pointer; font-weight: bold; width: 100%;
+        }
+        .action-btn:hover { background-color: #152b59; }
+
+        /* 剧情过场：划向深处去 */
+        #story-cutscene {
+            display: none; position: absolute; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0, 20, 50, 0.95); z-index: 200;
+            flex-direction: column; justify-content: center; align-items: center; text-align: center;
+        }
+        .story-quote {
+            color: #FFFDE7; font-size: 26px; font-family: "Georgia", serif; font-style: italic;
+            max-width: 80%; line-height: 1.6; text-shadow: 0 0 15px rgba(255,255,255,0.5);
+            margin-bottom: 10px; opacity: 0; animation: fadeIn 2s forwards;
+        }
+        .story-ref {
+            color: #90CAF9; font-size: 18px; margin-bottom: 40px; opacity: 0; animation: fadeIn 2s 1.5s forwards;
+        }
+        @keyframes fadeIn { to { opacity: 1; } }
+
+        #quiz-modal {
+            display: none; position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%);
+            background: #FDFBF7; width: 85%; max-width: 500px; padding: 30px;
+            border-radius: 15px; text-align: center; box-shadow: 0 15px 50px rgba(0,0,0,0.6);
+            border: 4px solid #C4A47C; z-index: 100;
+        }
+        #quiz-question { font-size: 22px; color: #1D3C78; font-weight: bold; margin-bottom: 20px; }
+        .quiz-option {
+            display: block; width: 100%; margin: 10px 0; padding: 15px;
+            font-size: 18px; border: 2px solid #1D3C78; border-radius: 8px;
+            background: white; color: #1D3C78; cursor: pointer; transition: 0.2s;
+        }
+        .quiz-option:hover { background: #E3F2FD; }
+        .quiz-option.correct { background: #4CAF50 !important; color: white !important; border-color: #388E3C !important; }
+        .quiz-option.wrong { background: #F44336 !important; color: white !important; border-color: #D32F2F !important; }
+    </style>
+</head>
+<body>
+
+    <div id="ui-bar">
+        <div>目标: <span id="target-score">300</span></div>
+        <div>得分: <span id="score" class="highlight">0</span></div>
+        <div>时间: <span id="time" class="highlight">50</span>s</div>
+    </div>
+    
+    <button id="confess-btn" onclick="cutRope()">✂️ 和好圣事 (按C键)</button>
+    <div id="level-display">第一关: 加里肋亚海</div>
+    <div id="buff-banner">🕊️ 圣神降临！除灭罪恶！</div>
+
+    <div id="game-area">
+        <div id="boat">🚢</div>
+        <div id="rope-container"><div id="hook">🪝</div></div>
+    </div>
+
+    <!-- 剧情过场 -->
+    <div id="story-cutscene">
+        <div class="story-quote">“划到深处去，撒你们的网捕鱼吧！”</div>
+        <div class="story-ref">—— 路加福音 5:4</div>
+        <button class="action-btn" style="width: auto; opacity: 0; animation: fadeIn 1s 3s forwards;" onclick="enterDeepWater()">开始第二关</button>
+    </div>
+
+    <!-- 规则说明 -->
+    <div id="rules-modal" class="modal-screen" style="display: block;">
+        <h2 class="modal-title">渔人的渔夫 - 规则说明</h2>
+        <div class="rule-item">🐠 <strong>收集美德 (+20分)</strong>：三超德、四枢德等，收网极快。</div>
+        <div class="rule-item">🦈 <strong>避开罪恶 (-30分)</strong>：七宗罪极其沉重，收网极慢，浪费时间！</div>
+        <div class="rule-item">✂️ <strong>和好圣事 (每局1次)</strong>：若误抓罪恶，按 <strong>C键</strong> 斩断罪恶，瞬间收回空网，不扣分！</div>
+        <div class="rule-item">📜 <strong>福音卷轴 (答题+50分)</strong>：抓到触发圣经问答，答对奖励。</div>
+        <div class="rule-item">🕊️ <strong>呼求圣神 (无敌10秒)</strong>：抓到白鸽，立刻净化全屏罪恶，10秒内只出美德！</div>
+        <p style="text-align: center; color: #8B7355; font-style: italic; margin-top: 15px;">按【空格键】瞄准发射，努力通关吧！</p>
+        <button class="action-btn" onclick="startGame()">出海捕鱼</button>
+    </div>
+
+    <!-- 结算弹窗 -->
+    <div id="game-over-modal" class="modal-screen">
+        <h2 class="modal-title" id="go-title">时间到！</h2>
+        <p style="font-size: 18px;">最终得分: <strong id="final-score" style="color:#D32F2F; font-size: 26px;">0</strong></p>
+        <p id="result-text" style="font-size: 16px; color: #555; font-style: italic;"></p>
+        <button class="action-btn" id="next-level-btn" onclick="showStoryCutscene()">划向深处去！</button>
+        <button class="action-btn" id="restart-btn" onclick="startGame()" style="background:#555;">重新开始</button>
+    </div>
+
+    <div id="quiz-modal">
+        <h2 style="margin-top:0; color:#8B7355;">📜 福音考验</h2>
+        <div id="quiz-question">题目加载中...</div>
+        <div id="quiz-options"></div>
+    </div>
+
+    <script>
+        const goodVirtues = ["信德", "望德", "爱德", "智德", "义德", "勇德", "节德", "上智", "聪敏", "超见", "刚毅", "明达", "孝爱", "敬畏"];
+        const badSins = ["骄傲", "嫉妒", "愤怒", "懒惰", "贪婪", "迷色", "贪饕"];
+
+        const masterQuizBank = [
+            { q: "圣体圣事是谁建立的？", options: ["伯多禄", "耶稣基督", "保禄", "若翰"], answer: 1 },
+            { q: "天主十诫的第一诫是什么？", options: ["毋呼天主圣名以发虚誓", "钦崇一天主在万有之上", "孝敬父母", "毋杀人"], answer: 1 },
+            { q: "耶稣在哪里诞生？", options: ["耶路撒冷", "纳匝肋", "白冷", "加里肋亚"], answer: 2 },
+            { q: "宗徒之长是谁？", options: ["若望", "雅各伯", "玛窦", "伯多禄"], answer: 3 },
+            { q: "教会的四项特征是：至一、至圣、至公和什么？", options: ["从宗徒传下来的", "至洁", "至尊", "永远的"], answer: 0 },
+            { q: "哪位天使向玛利亚报喜？", options: ["弥额尔", "辣法耳", "加俾额尔", "革鲁宾"], answer: 2 },
+            { q: "耶稣复活是在星期几？", options: ["星期五", "星期六", "星期日(主日)", "星期一"], answer: 2 },
+            { q: "旧约中，谁带领以色列人出埃及？", options: ["亚巴郎", "梅瑟", "达味", "若瑟"], answer: 1 },
+            { q: "弥撒(感恩祭)分为圣道礼仪和什么礼仪？", options: ["圣祭礼仪", "进堂礼仪", "降福礼仪", "和平礼仪"], answer: 0 },
+            { q: "《天主经》是谁教导我们的？", options: ["圣母玛利亚", "若翰洗者", "耶稣基督", "教宗"], answer: 2 },
+            { q: "七件圣事中，哪一件赦免原罪？", options: ["坚振圣事", "和好圣事", "圣秩圣事", "圣洗圣事"], answer: 3 },
+            { q: "谁被称为'外邦人的宗徒'？", options: ["伯多禄", "保禄", "多默", "玛利亚玛达肋纳"], answer: 1 },
+            { q: "玫瑰经中不包括哪一项奥迹？", options: ["欢喜", "痛苦", "荣福", "全能"], answer: 3 },
+            { q: "天主圣三是指：圣父、圣子和什么？", options: ["圣母", "圣人", "圣神", "天使"], answer: 2 },
+            { q: "耶稣行的第一个奇迹是在哪里？", options: ["耶路撒冷圣殿", "加尔瓦略山", "加纳婚宴", "约旦河"], answer: 2 }
+        ];
+
+        let currentQuizBank = [];
+
+        // 核心关卡配置（现在只有第一关的参数）
+        const config = { target: 300, time: 50, maxFishes: 6, fishSpeedMult: 1 };
+
+        const rope = document.getElementById('rope-container');
+        const scoreDisplay = document.getElementById('score');
+        const timeDisplay = document.getElementById('time');
+        const rulesModal = document.getElementById('rules-modal');
+        const gameOverModal = document.getElementById('game-over-modal');
+        const storyCutscene = document.getElementById('story-cutscene');
+        const gameArea = document.getElementById('game-area');
+        const buffBanner = document.getElementById('buff-banner');
+        const boat = document.getElementById('boat');
+        const confessBtn = document.getElementById('confess-btn');
+        const quizModal = document.getElementById('quiz-modal');
+        const quizQuestion = document.getElementById('quiz-question');
+        const quizOptionsBox = document.getElementById('quiz-options');
+
+        let score = 0; let timeLeft = config.time; let holySpiritTimeLeft = 0;
+        let isGameOver = true; let isPaused = false; 
+        let confessChances = 1; 
+        let gameLoopId, timerId;
+
+        let state = 'swinging'; let angle = 0; let angleSpeed = 1.5; 
+        let ropeLength = 50; const MIN_LENGTH = 50; const SHOOT_SPEED = 15; 
+        let retractSpeed = 10; let caughtFish = null; let activeFishes = []; 
+        const pivotX = window.innerWidth / 2; const pivotY = 100;
+
+        window.addEventListener('keydown', (e) => {
+            if (isPaused || isGameOver) return;
+            if (e.code === 'Space' && state === 'swinging') {
+                state = 'shooting'; 
+            }
+            if (e.code === 'KeyC' && state === 'retracting' && caughtFish && !caughtFish.isGood) {
+                cutRope(); 
+            }
+        });
+
+        function spawnFish() {
+            if (activeFishes.length > config.maxFishes || isGameOver || isPaused) return;
+
+            let type = "good"; let word = "", emoji = "", wordClass = "";
+            const rand = Math.random();
+            
+            const holyProb = 0.08;
+            const scrollProb = currentQuizBank.length > 0 ? 0.15 : 0.08; 
+
+            if (holySpiritTimeLeft === 0 && rand < holyProb) type = "holy";
+            else if (rand > holyProb && rand < scrollProb) type = "scroll"; 
+            else if (holySpiritTimeLeft > 0) type = "good"; 
+            else type = Math.random() > 0.4 ? "good" : "bad";
+
+            if (type === "holy") { word = "呼求圣神"; emoji = "🕊️"; wordClass = "holy-word"; } 
+            else if (type === "scroll") { word = "福音卷轴"; emoji = "📜"; wordClass = "scroll-word"; } 
+            else if (type === "good") { word = goodVirtues[Math.floor(Math.random() * goodVirtues.length)]; emoji = '🐠'; wordClass = 'good-word'; } 
+            else { word = badSins[Math.floor(Math.random() * badSins.length)]; emoji = '🦈'; wordClass = 'bad-word'; }
+            
+            const fishEl = document.createElement('div');
+            fishEl.className = 'fish';
+            fishEl.innerHTML = `<div class="fish-emoji">${emoji}</div><div class="fish-word ${wordClass}">${word}</div>`;
+            
+            const isFromLeft = Math.random() > 0.5;
+            let startX = isFromLeft ? -100 : window.innerWidth + 100;
+            let startY = Math.random() * (window.innerHeight - 350) + 300; 
+            if (isFromLeft && type !== "holy" && type !== "scroll") fishEl.querySelector('.fish-emoji').style.transform = 'scaleX(-1)';
+            
+            gameArea.appendChild(fishEl);
+            let fishSpeed = (Math.random() * 2 + 1) * config.fishSpeedMult * (isFromLeft ? 1 : -1);
+            activeFishes.push({ element: fishEl, x: startX, y: startY, speed: fishSpeed, type: type });
+        }
+
+        function cutRope() {
+            if (state === 'retracting' && caughtFish && caughtFish.type === 'bad' && confessChances > 0) {
+                confessChances--; 
+                caughtFish.element.style.transition = "top 1s ease-in";
+                caughtFish.element.style.top = (window.innerHeight + 100) + "px";
+                setTimeout(() => caughtFish.element.remove(), 1000);
+                activeFishes = activeFishes.filter(f => f !== caughtFish);
+                caughtFish = null;
+                ropeLength = MIN_LENGTH; state = 'swinging';
+                confessBtn.style.display = 'none';
+                boat.style.filter = "drop-shadow(0 0 20px #FFFFFF)";
+                setTimeout(() => { if(holySpiritTimeLeft === 0) boat.style.filter = "none"; }, 500);
+            }
+        }
+
+        function triggerQuiz() {
+            isPaused = true; 
+            if (currentQuizBank.length === 0) {
+                score += 50; scoreDisplay.innerText = score;
+                ropeLength = MIN_LENGTH; state = 'swinging'; isPaused = false; update();
+                return;
+            }
+
+            const randomIndex = Math.floor(Math.random() * currentQuizBank.length);
+            const qData = currentQuizBank[randomIndex];
+            currentQuizBank.splice(randomIndex, 1); 
+
+            quizQuestion.innerText = qData.q;
+            quizOptionsBox.innerHTML = '';
+
+            qData.options.forEach((optText, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'quiz-option'; btn.innerText = optText;
+                btn.onclick = () => handleAnswer(btn, index === qData.answer);
+                quizOptionsBox.appendChild(btn);
+            });
+            quizModal.style.display = 'block';
+        }
+
+        function handleAnswer(btnElement, isCorrect) {
+            const allBtns = document.querySelectorAll('.quiz-option');
+            allBtns.forEach(b => b.onclick = null);
+
+            if (isCorrect) {
+                btnElement.classList.add('correct');
+                score += 50; scoreDisplay.style.color = '#FBC02D'; scoreDisplay.innerText = score;
+                quizQuestion.innerText = "正确！充满天主的智慧！✨";
+            } else {
+                btnElement.classList.add('wrong');
+                quizQuestion.innerText = "答错了，请继续学习圣言哦。";
+            }
+
+            setTimeout(() => {
+                quizModal.style.display = 'none'; scoreDisplay.style.color = '#1D3C78';
+                ropeLength = MIN_LENGTH; state = 'swinging'; isPaused = false; update(); 
+            }, 1500);
+        }
+
+        function activateHolySpiritBuff() {
+            holySpiritTimeLeft = 10;
+            boat.style.filter = "drop-shadow(0 0 20px #FFEB3B)"; 
+            if (holySpiritTimeLeft > 0) {
+                buffBanner.style.display = 'block';
+                buffBanner.innerHTML = `🕊️ 圣神降临！除灭罪恶！(${holySpiritTimeLeft}s)`;
+            }
+            for (let i = activeFishes.length - 1; i >= 0; i--) {
+                if (activeFishes[i].type === 'bad') {
+                    activeFishes[i].element.remove(); activeFishes.splice(i, 1);
+                }
+            }
+        }
+
+        function update() {
+            if (isGameOver || isPaused) return; 
+
+            for (let i = activeFishes.length - 1; i >= 0; i--) {
+                let f = activeFishes[i];
+                if (caughtFish === f) continue; 
+                f.x += f.speed; f.element.style.left = f.x + 'px'; f.element.style.top = f.y + 'px';
+                if (f.x < -150 || f.x > window.innerWidth + 150) { f.element.remove(); activeFishes.splice(i, 1); }
+            }
+
+            if (state === 'swinging') {
+                angle += angleSpeed;
+                if (angle > 70 || angle < -70) angleSpeed = -angleSpeed; 
+                rope.style.transform = `rotate(${angle}deg)`; rope.style.height = ropeLength + 'px';
+            } 
+            else if (state === 'shooting') {
+                ropeLength += SHOOT_SPEED; rope.style.height = ropeLength + 'px';
+                let rad = angle * Math.PI / 180;
+                let hookX = pivotX - ropeLength * Math.sin(rad); let hookY = pivotY + ropeLength * Math.cos(rad);
+
+                for (let f of activeFishes) {
+                    if (Math.abs(hookX - f.x) < 40 && Math.abs(hookY - f.y) < 30) {
+                        caughtFish = f; state = 'retracting';
+                        if (caughtFish.type === 'holy') retractSpeed = 18;
+                        else if (caughtFish.type === 'scroll') retractSpeed = 15;
+                        else if (caughtFish.type === 'good') retractSpeed = 12; 
+                        else {
+                            retractSpeed = 1.5; 
+                            if (confessChances > 0) confessBtn.style.display = 'block'; 
+                        }
+                        break;
+                    }
+                }
+                if (hookY > window.innerHeight || hookX < 0 || hookX > window.innerWidth) { state = 'retracting'; retractSpeed = 15; }
+            } 
+            else if (state === 'retracting') {
+                ropeLength -= retractSpeed; rope.style.height = ropeLength + 'px';
+                if (caughtFish) {
+                    let rad = angle * Math.PI / 180;
+                    caughtFish.x = pivotX - ropeLength * Math.sin(rad); caughtFish.y = pivotY + ropeLength * Math.cos(rad) + 20; 
+                    caughtFish.element.style.left = caughtFish.x + 'px'; caughtFish.element.style.top = caughtFish.y + 'px';
+                }
+
+                if (ropeLength <= MIN_LENGTH) {
+                    ropeLength = MIN_LENGTH; state = 'swinging'; confessBtn.style.display = 'none'; 
+                    
+                    if (caughtFish) {
+                        if (caughtFish.type === 'scroll') triggerQuiz();
+                        else {
+                            if (caughtFish.type === 'holy') { score += 50; scoreDisplay.style.color = '#FBC02D'; activateHolySpiritBuff(); } 
+                            else if (caughtFish.type === 'good') { score += 20; scoreDisplay.style.color = '#2E7D32'; } 
+                            else { score -= 30; scoreDisplay.style.color = '#C62828'; }
+                            scoreDisplay.innerText = score;
+                            setTimeout(() => scoreDisplay.style.color = '#D32F2F', 500);
+                        }
+                        caughtFish.element.remove(); activeFishes = activeFishes.filter(f => f !== caughtFish); caughtFish = null;
+                    }
+                }
+            }
+
+            if (Math.random() < 0.04) spawnFish();
+            if (!isPaused) gameLoopId = requestAnimationFrame(update);
+        }
+
+        function updateTime() {
+            if (isGameOver || isPaused) return; 
+            timeLeft--; timeDisplay.innerText = timeLeft;
+            if (holySpiritTimeLeft > 0) {
+                holySpiritTimeLeft--;
+                if (holySpiritTimeLeft > 0) { buffBanner.style.display = 'block'; buffBanner.innerHTML = `🕊️ 圣神降临！除灭罪恶！(${holySpiritTimeLeft}s)`; } 
+                else { buffBanner.style.display = 'none'; boat.style.filter = "none"; }
+            }
+            if (timeLeft <= 0) checkLevelClear();
+        }
+
+        function showStoryCutscene() {
+            gameOverModal.style.display = 'none';
+            storyCutscene.style.display = 'flex'; 
+        }
+
+        // --- 核心跳转机制 ---
+        function enterDeepWater() {
+            // 这里就是连接第二关的桥梁！
+            window.location.href = "level2.html"; 
+        }
+
+        function checkLevelClear() {
+            isGameOver = true;
+            cancelAnimationFrame(gameLoopId); clearInterval(timerId);
+            
+            document.getElementById('final-score').innerText = score;
+            const resultText = document.getElementById('result-text');
+            const nextBtn = document.getElementById('next-level-btn');
+            const restartBtn = document.getElementById('restart-btn');
+
+            if (score >= config.target) {
+                document.getElementById('go-title').innerText = "挑战成功！✨";
+                resultText.innerText = `你在近海完成了使命！但是，更伟大的召唤在等待着你...`;
+                nextBtn.style.display = 'block'; 
+                restartBtn.style.display = 'none';
+            } else {
+                document.getElementById('go-title').innerText = "时间到！";
+                resultText.innerText = `很遗憾，未达到目标分数(${config.target})。祈祷后重新出海吧。`;
+                nextBtn.style.display = 'none';
+                restartBtn.style.display = 'block';
+            }
+            gameOverModal.style.display = 'block';
+        }
+
+        function startGame() {
+            score = 0; 
+            currentQuizBank = JSON.parse(JSON.stringify(masterQuizBank)); 
+            timeLeft = config.time; 
+            
+            activeFishes.forEach(f => f.element.remove());
+            activeFishes = [];
+            holySpiritTimeLeft = 0; isGameOver = false; isPaused = false;
+            confessChances = 1; 
+            state = 'swinging'; angle = 0; ropeLength = MIN_LENGTH; caughtFish = null;
+            
+            scoreDisplay.innerText = score; timeDisplay.innerText = timeLeft;
+            rulesModal.style.display = 'none'; gameOverModal.style.display = 'none';
+            confessBtn.style.display = 'none'; buffBanner.style.display = 'none'; boat.style.filter = "none";
+
+            for(let i=0; i<3; i++) spawnFish();
+            timerId = setInterval(updateTime, 1000);
+            update();
+        }
+    </script>
+</body>
+</html>

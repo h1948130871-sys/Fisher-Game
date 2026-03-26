@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第二关：驶向真光</title>
+    <style>
+        body {
+            margin: 0; padding: 0; overflow: hidden;
+            font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+            background: linear-gradient(to bottom, #1E90FF 0%, #000080 100%);
+            user-select: none;
+        }
+
+        /* 顶部耶稣的真光（终点） */
+        #the-light {
+            position: absolute; top: 0; left: 0; width: 100vw; height: 120px;
+            background: radial-gradient(ellipse at top center, rgba(255,255,255,1) 0%, rgba(255,235,59,0.8) 40%, transparent 100%);
+            z-index: 10; display: flex; justify-content: center; align-items: flex-start;
+            pointer-events: none; opacity: 0; transition: opacity 2s ease-in; 
+        }
+        #light-text {
+            color: #F57F17; font-size: 32px; font-weight: bold; margin-top: 15px;
+            text-shadow: 0 0 20px #FFF, 0 0 30px #FFEB3B; letter-spacing: 8px;
+        }
+
+        /* UI 信息栏 */
+        #ui-bar {
+            position: absolute; top: 20px; left: 20px; z-index: 50;
+            background: rgba(255,255,255,0.9); padding: 15px 25px; border-radius: 12px;
+            font-size: 20px; font-weight: bold; color: #1D3C78; box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            border-left: 6px solid #1D3C78; line-height: 1.6;
+        }
+        .highlight { color: #D32F2F; font-size: 24px; }
+        .score-highlight { color: #F57F17; font-size: 24px; text-shadow: 1px 1px 2px rgba(0,0,0,0.1); }
+        
+        /* 船只生命值 */
+        #health-bar {
+            position: absolute; top: 20px; right: 20px; z-index: 50;
+            background: rgba(255,255,255,0.9); padding: 15px 25px; border-radius: 12px;
+            font-size: 28px; letter-spacing: 5px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            border-right: 6px solid #D32F2F;
+        }
+
+        #game-area { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+
+        /* 玩家的船 */
+        #boat {
+            position: absolute; bottom: 80px; left: 50%;
+            font-size: 65px; transform: translateX(-50%); z-index: 20;
+            filter: drop-shadow(0 10px 10px rgba(0,0,0,0.5));
+            transition: left 0.1s ease-out; 
+        }
+
+        /* 迎面而来的障碍物和恩宠 */
+        .obstacle, .grace, .holy-spirit {
+            position: absolute; font-size: 50px; 
+            transform: translateX(-50%); text-align: center;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        
+        .item-word {
+            font-size: 14px; font-weight: bold; padding: 3px 10px; border-radius: 10px;
+            margin-top: -5px; white-space: nowrap; box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+            z-index: 5;
+        }
+        .obs-word { background: #FFEBEE; color: #C62828; border: 2px solid #C62828; }
+        .grace-word { background: #FFFDE7; color: #F57F17; border: 2px solid #FBC02D; }
+        .holy-word { background: #E3F2FD; color: #1565C0; border: 2px solid #42A5F5; box-shadow: 0 0 15px #64B5F6; }
+
+        #hint {
+            position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+            color: rgba(255,255,255,0.8); font-size: 20px; font-weight: bold;
+            text-shadow: 2px 2px 4px black; z-index: 10; background: rgba(0,0,0,0.3);
+            padding: 8px 20px; border-radius: 20px; pointer-events: none;
+        }
+
+        /* 海面滚动的波浪线 */
+        .wave-line {
+            position: absolute; width: 3px; height: 60px; background: rgba(255,255,255,0.15);
+            border-radius: 3px; z-index: 5;
+        }
+
+        /* 弹窗样式 */
+        .modal-screen {
+            display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: #FDFBF7; width: 85%; max-width: 550px; padding: 40px;
+            border-radius: 15px; text-align: center; box-shadow: 0 15px 50px rgba(0,0,0,0.8);
+            border: 4px solid #1D3C78; z-index: 100;
+        }
+        .modal-title { margin-top:0; color:#1D3C78; font-size: 28px; border-bottom: 2px solid #E3F2FD; padding-bottom: 15px; margin-bottom: 20px;}
+        
+        .rule-list { text-align: left; font-size: 17px; color: #333; line-height: 1.7; margin-bottom: 25px; }
+        .rule-item { margin-bottom: 12px; background: #fff; padding: 10px 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border-left: 4px solid #1D3C78; }
+        
+        .action-btn {
+            background-color: #1D3C78; color: white; border: none; padding: 15px 40px;
+            font-size: 22px; border-radius: 10px; cursor: pointer; font-weight: bold; width: 100%;
+            transition: background 0.3s;
+        }
+        .action-btn:hover { background-color: #152b59; }
+
+        /* 分数飘字动画 */
+        .floating-text {
+            position: absolute; font-size: 24px; font-weight: bold; z-index: 30;
+            pointer-events: none; animation: floatUp 1s forwards; text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-50px) scale(1.5); }
+        }
+
+        /* 剧情过场：渔人的渔夫 */
+        #story-cutscene {
+            display: none; position: absolute; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0, 20, 50, 0.95); z-index: 200;
+            flex-direction: column; justify-content: center; align-items: center; text-align: center;
+        }
+        .story-quote {
+            color: #FFFDE7; font-size: 26px; font-family: "Georgia", serif; font-style: italic;
+            max-width: 80%; line-height: 1.6; text-shadow: 0 0 15px rgba(255,255,255,0.5);
+            margin-bottom: 10px; opacity: 0; animation: fadeIn 2s forwards;
+        }
+        .story-ref {
+            color: #90CAF9; font-size: 18px; margin-bottom: 40px; opacity: 0; animation: fadeIn 2s 1.5s forwards;
+        }
+        @keyframes fadeIn { to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div id="the-light">
+        <div id="light-text">真光</div>
+    </div>
+
+    <div id="ui-bar">
+        <div>航程: <span id="distance" class="highlight">0</span> / 1500m</div>
+        <div style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed #ccc;">恩宠: <span id="score" class="score-highlight">0</span> / 300分</div>
+    </div>
+    
+    <div id="health-bar">❤️❤️❤️</div>
+
+    <div id="game-area">
+        <div id="boat">⛵</div>
+        <div id="hint">按【←左】【右→】方向键 或 A/D 操控帆船</div>
+    </div>
+
+    <!-- 剧情过场 -->
+    <div id="story-cutscene">
+        <div class="story-quote">“不要害怕！从今以后，你要做捕人的渔夫！”</div>
+        <div class="story-ref">—— 路加福音 5:10</div>
+        <button class="action-btn" style="width: auto; opacity: 0; animation: fadeIn 1s 3s forwards;" onclick="enterThirdLevel()">开始第三关</button>
+    </div>
+
+    <div id="start-modal" class="modal-screen" style="display: block;">
+        <h2 class="modal-title">第二关：驶向真光</h2>
+        <div class="rule-list">
+            <p style="font-style: italic; color: #8B7355; text-align: center; margin-top: -10px; margin-bottom: 20px;">
+                “我是世界的光；跟随我的，决不在黑暗中行走，必有生命的光。” (若 8:12)
+            </p>
+            <div class="rule-item">
+                🕹️ <strong>操作方法</strong>：使用键盘的 <strong>← 或 →</strong> 方向键，控制小船左右躲避。
+            </div>
+            <div class="rule-item">
+                🌊 <strong>风浪与诱惑 (暗礁/旋涡)</strong>：若不幸撞上，将扣除 <strong>1 颗红心</strong>，并散失 <strong>20 分</strong> 恩宠！心碎尽则沉船。
+            </div>
+            <div class="rule-item">
+                ✝️ <strong>收集恩宠 (十字架)</strong>：这是你灵魂的食粮。每收集一个可获得 <strong>+50 分</strong>。
+            </div>
+            <div class="rule-item">
+                🕊️ <strong>呼求圣神 (白鸽)</strong>：天主降福！收集可 <strong>恢复 1 颗红心</strong>，并获得短暂的金色无敌护佑！
+            </div>
+            <div class="rule-item" style="background: #FFFDE7; border-color: #FBC02D; text-align: center; font-weight: bold; color: #D32F2F;">
+                🎯 通关条件：航行满 1500 米，且带着 ≥ 300分的恩宠，面见真光！
+            </div>
+        </div>
+        <button class="action-btn" onclick="startGame()">扬帆起航</button>
+    </div>
+
+    <div id="game-over-modal" class="modal-screen">
+        <h2 id="go-title" class="modal-title">沉船了...</h2>
+        <p style="font-size: 20px; margin: 10px 0;">最终航程: <strong id="final-dist" style="color:#1D3C78;">0</strong> 米</p>
+        <p style="font-size: 20px; margin: 10px 0;">最终恩宠: <strong id="final-score" style="color:#F57F17;">0</strong> 分</p>
+        <p id="result-text" style="font-size: 18px; color: #555; margin-top: 25px; line-height: 1.5;"></p>
+        
+        <!-- 过关按钮（隐藏，只在成功时显示） -->
+        <button class="action-btn" id="next-level-btn" style="display: none; background-color: #F57F17;" onclick="showStoryCutscene()">领受使命！</button>
+        <!-- 重新开始按钮 -->
+        <button class="action-btn" id="restart-btn" onclick="startGame()">重新启航</button>
+    </div>
+
+    <script>
+        const gameArea = document.getElementById('game-area');
+        const boat = document.getElementById('boat');
+        const distanceDisplay = document.getElementById('distance');
+        const scoreDisplay = document.getElementById('score');
+        const healthBar = document.getElementById('health-bar');
+        const startModal = document.getElementById('start-modal');
+        const gameOverModal = document.getElementById('game-over-modal');
+        const storyCutscene = document.getElementById('story-cutscene');
+        const theLight = document.getElementById('the-light');
+        const nextLevelBtn = document.getElementById('next-level-btn');
+        const restartBtn = document.getElementById('restart-btn');
+
+        const obstacles = ["狂风", "巨浪", "世俗", "诱惑", "绝望", "恐惧", "流言", "懒惰", "骄傲", "私欲"];
+        const crosses = ["信德", "望德", "爱德", "祈祷", "圣事", "克苦", "奉献"];
+        const holySpirits = ["圣神", "护慰者", "真理之神", "施恩者"];
+
+        let distance = 0;
+        const targetDistance = 1500; 
+        let score = 0;
+        const targetScore = 300; 
+        let health = 3;
+        
+        let isGameOver = true;
+        let gameLoopId;
+
+        let boatX = window.innerWidth / 2;
+        let moveSpeed = 9; 
+        let keys = { ArrowLeft: false, ArrowRight: false, a: false, d: false };
+
+        let scrollSpeed = 6; 
+        let items = []; 
+        let isInvincible = false; 
+
+        window.addEventListener('keydown', (e) => { if (keys.hasOwnProperty(e.key)) keys[e.key] = true; });
+        window.addEventListener('keyup', (e) => { if (keys.hasOwnProperty(e.key)) keys[e.key] = false; });
+
+        function showFloatingText(text, color, x, y) {
+            const el = document.createElement('div');
+            el.className = 'floating-text';
+            el.innerText = text;
+            el.style.color = color;
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            gameArea.appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        function spawnItem(type) {
+            if (isGameOver) return;
+            const el = document.createElement('div');
+            let isBad = true;
+            let speed = scrollSpeed; 
+            
+            if (type === 'wave') {
+                el.className = 'wave-line';
+                el.style.left = (Math.random() * window.innerWidth) + 'px';
+                el.style.top = '-50px';
+            } 
+            else if (type === 'obstacle') {
+                const word = obstacles[Math.floor(Math.random() * obstacles.length)];
+                const emoji = Math.random() > 0.5 ? '🌊' : '🪨';
+                el.className = 'obstacle';
+                el.innerHTML = `<div style="font-size:55px; line-height:1;">${emoji}</div><div class="item-word obs-word">${word}</div>`;
+                el.style.left = (Math.random() * (window.innerWidth - 120) + 60) + 'px';
+                el.style.top = '-90px';
+                speed = scrollSpeed + Math.random() * 3.5; 
+            } 
+            else if (type === 'grace') {
+                isBad = false;
+                const word = crosses[Math.floor(Math.random() * crosses.length)];
+                el.className = 'grace';
+                el.innerHTML = `<div style="font-size:45px; line-height:1;">✝️</div><div class="item-word grace-word">${word}</div>`;
+                el.style.left = (Math.random() * (window.innerWidth - 100) + 50) + 'px';
+                el.style.top = '-80px';
+                speed = scrollSpeed + 1.5; 
+            }
+            else if (type === 'holy') {
+                isBad = false;
+                const word = holySpirits[Math.floor(Math.random() * holySpirits.length)];
+                el.className = 'holy-spirit';
+                el.innerHTML = `<div style="font-size:50px; line-height:1;">🕊️</div><div class="item-word holy-word">${word}</div>`;
+                el.style.left = (Math.random() * (window.innerWidth - 100) + 50) + 'px';
+                el.style.top = '-90px';
+                speed = scrollSpeed + 2; 
+            }
+
+            gameArea.appendChild(el);
+            items.push({ element: el, y: -90, type: type, isBad: isBad, speed: speed });
+        }
+
+        function updateHealth() {
+            let hearts = "";
+            for(let i=0; i<health; i++) hearts += "❤️";
+            for(let i=0; i<(3-health); i++) hearts += "🖤"; 
+            healthBar.innerText = hearts;
+        }
+
+        function updateScore(points) {
+            score += points;
+            if (score < 0) score = 0; 
+            scoreDisplay.innerText = score;
+            
+            if (score >= targetScore) scoreDisplay.style.color = '#2E7D32';
+            else scoreDisplay.style.color = '#F57F17';
+        }
+
+        function update() {
+            if (isGameOver) return;
+
+            distance += scrollSpeed / 10; 
+            distanceDisplay.innerText = Math.floor(distance);
+
+            if (distance > targetDistance - 300) {
+                theLight.style.opacity = (distance - (targetDistance - 300)) / 300;
+            }
+
+            if (distance >= targetDistance) {
+                if (score >= targetScore) {
+                    endGame(true, "success"); 
+                } else {
+                    endGame(false, "no_score"); 
+                }
+                return;
+            }
+
+            if ((keys.ArrowLeft || keys.a) && boatX > 50) boatX -= moveSpeed;
+            if ((keys.ArrowRight || keys.d) && boatX < window.innerWidth - 50) boatX += moveSpeed;
+            boat.style.left = boatX + 'px';
+
+            const boatRect = boat.getBoundingClientRect();
+            const hitBox = {
+                left: boatRect.left + 20, right: boatRect.right - 20,
+                top: boatRect.top + 25, bottom: boatRect.bottom - 15
+            };
+
+            for (let i = items.length - 1; i >= 0; i--) {
+                let item = items[i];
+                item.y += item.speed;
+                item.element.style.top = item.y + 'px';
+
+                if (item.y > window.innerHeight) {
+                    item.element.remove(); items.splice(i, 1); continue;
+                }
+
+                if (item.type !== 'wave') {
+                    const itemRect = item.element.getBoundingClientRect();
+                    if (
+                        itemRect.bottom > hitBox.top && itemRect.top < hitBox.bottom &&
+                        itemRect.right > hitBox.left && itemRect.left < hitBox.right
+                    ) {
+                        if (item.isBad) {
+                            if (!isInvincible) {
+                                health--; updateHealth();
+                                updateScore(-20);
+                                showFloatingText("-20", "#D32F2F", boatX, boatRect.top - 20);
+                                
+                                isInvincible = true;
+                                boat.style.filter = "drop-shadow(0 0 25px #D32F2F) hue-rotate(90deg)";
+                                setTimeout(() => { 
+                                    isInvincible = false; 
+                                    boat.style.filter = "drop-shadow(0 10px 10px rgba(0,0,0,0.5))"; 
+                                }, 1500);
+
+                                if (health <= 0) endGame(false, "dead");
+                            }
+                        } else {
+                            if (item.type === 'grace') {
+                                updateScore(50);
+                                showFloatingText("+50", "#FBC02D", boatX, boatRect.top - 20);
+                                boat.style.filter = "drop-shadow(0 0 20px #FFF)";
+                                setTimeout(() => { 
+                                    if(!isInvincible) boat.style.filter = "drop-shadow(0 10px 10px rgba(0,0,0,0.5))"; 
+                                }, 300);
+                            } 
+                            else if (item.type === 'holy') {
+                                if (health < 3) health++; updateHealth();
+                                showFloatingText("❤️ +1", "#FF1744", boatX - 30, boatRect.top - 30);
+                                showFloatingText("圣神护佑", "#FBC02D", boatX, boatRect.top - 60);
+                                
+                                isInvincible = true;
+                                boat.style.filter = "drop-shadow(0 0 40px #FFEB3B) brightness(1.2)";
+                                setTimeout(() => { 
+                                    isInvincible = false; 
+                                    boat.style.filter = "drop-shadow(0 10px 10px rgba(0,0,0,0.5))"; 
+                                }, 3000); 
+                            }
+                        }
+
+                        item.element.remove();
+                        items.splice(i, 1);
+                    }
+                }
+            }
+
+            let difficultyMult = 1 + (distance / targetDistance) * 1.5; 
+
+            if (Math.random() < 0.15) spawnItem('wave'); 
+            if (Math.random() < 0.035 * difficultyMult) spawnItem('obstacle'); 
+            if (Math.random() < 0.015) spawnItem('grace'); 
+            if (Math.random() < 0.003) spawnItem('holy'); 
+
+            if (scrollSpeed < 14) scrollSpeed += 0.002; 
+
+            gameLoopId = requestAnimationFrame(update);
+        }
+
+        function endGame(isWin, reason) {
+            isGameOver = true;
+            cancelAnimationFrame(gameLoopId);
+            
+            const title = document.getElementById('go-title');
+            const resultText = document.getElementById('result-text');
+            document.getElementById('final-dist').innerText = Math.floor(distance);
+            document.getElementById('final-score').innerText = score;
+            
+            if (isWin && reason === "success") {
+                title.innerText = "沐浴真光！✨";
+                title.style.color = "#F57F17"; 
+                resultText.innerHTML = `太伟大了！你带着满满的恩宠划过了深海，依靠十字架战胜了世俗的狂风巨浪。<br><br><span style="color:#1D3C78; font-weight:bold;">“我是世界的光；跟随我的，决不在黑暗中行走，必有生命的光。” (若 8:12)</span>`;
+                theLight.style.opacity = 1; 
+                
+                // 胜利后显示前往第三关的按钮
+                nextLevelBtn.style.display = 'block';
+                restartBtn.style.display = 'none';
+            } 
+            else if (!isWin && reason === "no_score") {
+                title.innerText = "恩宠不足... 🚪";
+                title.style.color = "#5D4037"; 
+                resultText.innerHTML = `你虽然到达了彼岸，但一路上只顾躲避风浪，却忘了依靠天主的恩宠。没有信望爱的光照，无法直视真理的光芒。<br><br>“我的救助来自上主，他创造了天地宇宙” (咏 121:2)`;
+                nextLevelBtn.style.display = 'none';
+                restartBtn.style.display = 'block';
+            } 
+            else if (!isWin && reason === "dead") {
+                title.innerText = "船沉了... 🌊";
+                title.style.color = "#D32F2F"; 
+                resultText.innerHTML = `你被世俗的诱惑和风浪击沉了，坠入了无尽的深海...<br><br>“主！救命啊！我们要丧亡了。” (玛 8:25)<br>别灰心，祈祷后重新启航吧。`;
+                nextLevelBtn.style.display = 'none';
+                restartBtn.style.display = 'block';
+            }
+            
+            gameOverModal.style.display = 'block';
+        }
+
+        // --- 过场剧情控制 ---
+        function showStoryCutscene() {
+            gameOverModal.style.display = 'none';
+            storyCutscene.style.display = 'flex'; // 弹出全屏剧情
+        }
+
+        function enterThirdLevel() {
+            window.location.href = "level3.html"; // 跳转到第三关！
+        }
+
+        function startGame() {
+            items.forEach(item => item.element.remove());
+            items = [];
+            
+            distance = 0; score = 0; health = 3; scrollSpeed = 6;
+            boatX = window.innerWidth / 2;
+            boat.style.left = boatX + 'px';
+            isInvincible = false; isGameOver = false;
+            
+            updateHealth(); updateScore(0);
+            distanceDisplay.innerText = 0;
+            boat.style.filter = "drop-shadow(0 10px 10px rgba(0,0,0,0.5))";
+            theLight.style.opacity = 0; 
+            
+            startModal.style.display = 'none';
+            gameOverModal.style.display = 'none';
+            storyCutscene.style.display = 'none';
+
+            update();
+        }
+    </script>
+</body>
+</html>
